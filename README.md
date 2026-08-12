@@ -2,7 +2,8 @@
 
 Site web pédagogique et interactif, pensé pour expliquer aux enfants :
 
-- comment la **Terre tourne sur elle-même** (le jour et la nuit, avec un « point-ville » à suivre) ;
+- comment la **Terre tourne sur elle-même** (le jour et la nuit, avec l'Espagne à suivre — point
+  blanc calé sur l'heure solaire de Madrid) ;
 - comment la **Lune tourne autour de la Terre et sur elle-même** (elle montre toujours la même face) ;
 - comment la **Terre tourne autour du Soleil** (l'année) ;
 - les **plans et inclinaisons des orbites** (l'orbite lunaire est penchée de 5,1° sur l'écliptique) ;
@@ -20,8 +21,9 @@ Site web pédagogique et interactif, pensé pour expliquer aux enfants :
 - **Vue 3D orbitable** (moteur de projection maison, toujours zéro dépendance) : les deux plans
   (écliptique + orbite lunaire inclinée) et leur intersection à la ligne des nœuds, l'axe de la
   Terre à 23,4°, sphères éclairées par le Soleil sous n'importe quel angle, rotations propres
-  visibles (point-ville, face lunaire). Glisser pour tourner, molette/pincement pour zoomer,
-  double-clic pour recentrer.
+  visibles (point Espagne, face lunaire). Cartouche en direct : date, phase, conditions d'éclipse ;
+  axe des syzygies qui s'allume quand elles sont réunies. Glisser pour tourner, molette/pincement
+  pour zoomer, double-clic pour recentrer.
 - **Phase de la Lune** telle que vue depuis la Terre, avec nom et % éclairé.
 - **Vitesse réglable** (de ~1 h/s à 120 j/s) — les périodes relatives sont physiquement exactes.
 - **Curseur « à la main »** pour avancer/reculer le temps en tirant.

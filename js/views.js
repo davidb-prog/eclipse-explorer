@@ -61,7 +61,7 @@ export function label(ctx, text, x, y, { align = 'left', alpha = 0.78, size = 11
   ctx.fillText(text, x, y);
 }
 
-function roundRect(ctx, x, y, w, h, r) {
+export function roundRect(ctx, x, y, w, h, r) {
   ctx.beginPath();
   ctx.moveTo(x + r, y);
   ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
@@ -126,9 +126,9 @@ export class TopView {
     g.addColorStop(0.6, 'rgba(255,159,28,0.22)'); g.addColorStop(1, 'rgba(255,159,28,0)');
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, rSun * 3.2, 0, TAU); ctx.fill();
 
-    // Terre : jour/nuit + un « point-ville » qui matérialise la rotation en 24 h
+    // Terre : jour/nuit + le point blanc (l'Espagne) qui tourne en 24 h
     drawBody(ctx, ex, ey, rEarth, COL.earthNight, COL.earthDay, s.sunLon);
-    marker(ctx, ex, ey, rEarth - 2.2, s.earthSpin, COL.city, 2.1);
+    marker(ctx, ex, ey, rEarth - 2.2, s.cityAzimuth, COL.city, 2.1);
 
     // Lune : moitié éclairée face au Soleil + point rouge = face tournée vers la Terre
     const [mx, my] = pt(ex, ey, rOrb, s.moonLon);

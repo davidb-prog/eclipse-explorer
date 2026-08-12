@@ -140,7 +140,41 @@ function setCond(id, ok) {
   el.querySelector('.cond-mark').textContent = ok ? '✓' : '✗';
 }
 
-function updatePanel(s) {
+// Les deux conditions d'éclipse, évaluées une seule fois par frame et
+// partagées entre le panneau d'état et le cartouche de la vue 3D.
+function conditions(s) {
+  const dNew = Math.abs(wrapPi(s.elong));
+  const dFull = Math.abs(wrapPi(s.elong - Math.PI));
+  return {
+    nearSyz: Math.min(dNew, dFull) < 12 * DEG, // ± ~1 jour autour de la syzygie
+    nearNode: Math.abs(s.lat) < LIMITS.solarAny * DEG,
+    newSide: dNew < dFull,
+  };
+}
+
+function buildHud(s, cond, nextE) {
+  let status;
+  let tone = 'info';
+  if (cond.nearSyz && cond.nearNode) {
+    status = `Conditions réunies : éclipse de ${cond.newSide ? 'Soleil' : 'Lune'} !`;
+    tone = 'eclipse';
+  } else if (cond.nearSyz) {
+    status = `Pas d’éclipse : la Lune passe ${s.lat >= 0 ? 'au-dessus' : 'au-dessous'} du plan`;
+  } else if (cond.nearNode) {
+    status = 'Lune près d’un nœud — pas d’alignement avec le Soleil';
+  } else {
+    status = nextE
+      ? `Prochaine éclipse : ${nextE.kind === 'solar' ? 'Soleil' : 'Lune'}, dans ${Math.max(1, Math.round(nextE.t - s.t))} j`
+      : '';
+  }
+  return {
+    date: fmtDate(s.t),
+    phase: `${phaseName(s.elong)} · ${Math.round(s.illum * 100)} % éclairée`,
+    status, tone,
+  };
+}
+
+function updatePanel(s, cond, nextE) {
   $('sim-date').textContent = fmtDate(sim.t);
   $('phase-name').textContent = phaseName(s.elong);
   $('phase-illum').textContent = `${Math.round(s.illum * 100)} % éclairée`;
@@ -156,25 +190,21 @@ function updatePanel(s) {
     ? 'Oui — éclipses possibles'
     : `Non — dans ${Math.max(1, Math.round(nextSeasonCenter(sim.t) - sim.t))} j`;
 
-  const e = nextEclipse(sim.t + 0.01);
-  $('next-eclipse').textContent = e ? `${e.kind === 'solar' ? 'Soleil' : 'Lune'} (${e.type}) · ${fmtDateS(e.t)}` : '—';
+  $('next-eclipse').textContent = nextE
+    ? `${nextE.kind === 'solar' ? 'Soleil' : 'Lune'} (${nextE.type}) · ${fmtDateS(nextE.t)}` : '—';
 
-  const dNew = Math.abs(wrapPi(s.elong));
-  const dFull = Math.abs(wrapPi(s.elong - Math.PI));
-  const nearSyz = Math.min(dNew, dFull) < 12 * DEG; // ± ~1 jour autour de la syzygie
-  const nearNode = Math.abs(betaDeg) < LIMITS.solarAny;
-  setCond('cond-syzygy', nearSyz);
-  setCond('cond-node', nearNode);
+  setCond('cond-syzygy', cond.nearSyz);
+  setCond('cond-node', cond.nearNode);
 
   const verdict = $('verdict');
-  verdict.classList.toggle('eclipse', nearSyz && nearNode);
-  if (nearSyz && nearNode) {
-    verdict.textContent = dNew < dFull
+  verdict.classList.toggle('eclipse', cond.nearSyz && cond.nearNode);
+  if (cond.nearSyz && cond.nearNode) {
+    verdict.textContent = cond.newSide
       ? 'Conditions réunies → éclipse de Soleil !'
       : 'Conditions réunies → éclipse de Lune !';
-  } else if (nearSyz) {
-    verdict.textContent = `${dNew < dFull ? 'Nouvelle' : 'Pleine'} lune, mais la Lune passe ${betaDeg >= 0 ? 'au-dessus' : 'au-dessous'} du plan : pas d’éclipse`;
-  } else if (nearNode) {
+  } else if (cond.nearSyz) {
+    verdict.textContent = `${cond.newSide ? 'Nouvelle' : 'Pleine'} lune, mais la Lune passe ${betaDeg >= 0 ? 'au-dessus' : 'au-dessous'} du plan : pas d’éclipse`;
+  } else if (cond.nearNode) {
     verdict.textContent = 'La Lune croise le plan de l’écliptique… mais sans alignement avec le Soleil';
   } else {
     verdict.textContent = 'Deux conditions à réunir : alignement (syzygie) + Lune près d’un nœud';
@@ -193,12 +223,15 @@ function frame(ms) {
       sim.t += sim.speed * dt;
       handleCrossings(t0, sim.t);
     }
+    // toutes les vues reçoivent le même état s : elles sont synchrones par construction
     const s = state(sim.t);
+    const cond = conditions(s);
+    const nextE = nextEclipse(sim.t + 0.01);
     topView.draw(s);
     sideView.draw(s);
-    view3d.draw(s);
+    view3d.draw(s, buildHud(s, cond, nextE));
     phaseView.draw(s);
-    updatePanel(s);
+    updatePanel(s, cond, nextE);
   } finally {
     // la boucle survit à un raté de rendu ponctuel (canvas en cours de layout…)
     requestAnimationFrame(frame);

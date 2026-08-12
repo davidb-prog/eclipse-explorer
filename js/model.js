@@ -21,8 +21,14 @@ const EL = {
   node:      [125.0445, -0.05295377], // nœud ascendant de l'orbite lunaire (rétrograde, 18,6 ans)
   moonAnom:  [134.9634, 13.06499295], // anomalie moyenne de la Lune (distance Terre–Lune)
   sunAnom:   [357.5291, 0.98560028],  // anomalie moyenne du Soleil (distance Terre–Soleil)
-  earthSpin: [0, 360.9856235],        // rotation sidérale de la Terre (phase à J2000 arbitraire)
+  // azimut écliptique du méridien de Greenwich ; l'époque 280,4665° (= longitude
+  // moyenne du Soleil à J2000) cale Greenwich face au Soleil à J2000, qui tombe
+  // à midi UTC → l'heure solaire locale du point-ville est à peu près juste
+  earthSpin: [280.4665, 360.9856235],
 };
+
+// Ville repère affichée sur la Terre (le « point blanc ») : Madrid, Espagne.
+export const CITY = { name: 'Madrid (Espagne)', lonDeg: -3.7, latDeg: 40.4 };
 
 export const INCLINATION = 5.145 * DEG; // inclinaison de l'orbite lunaire sur l'écliptique
 
@@ -103,7 +109,11 @@ export function state(t) {
 
   const illum = (1 - Math.cos(elong)) / 2; // fraction du disque lunaire éclairée, vue de la Terre
 
-  return { t, sunLon, moonLon, node, moonAnom, earthSpin, elong, argLat, lat, nodeDist,
+  // azimut du méridien de la ville repère (approximation : l'écart entre
+  // longitude écliptique et ascension droite est négligé, ~quelques minutes)
+  const cityAzimuth = wrap(earthSpin + CITY.lonDeg * DEG);
+
+  return { t, sunLon, moonLon, node, moonAnom, earthSpin, cityAzimuth, elong, argLat, lat, nodeDist,
            moonDistKm, sunDistKm, moonAngRadius, sunAngRadius, seasonGap, inSeason, illum };
 }
 

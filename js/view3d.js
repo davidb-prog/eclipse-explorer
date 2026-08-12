@@ -4,8 +4,8 @@
 // Projection perspective maison sur canvas 2D — aucune dépendance, mêmes
 // positions vraies que les autres vues (js/model.js).
 
-import { TAU, DEG, INCLINATION } from './model.js';
-import { fitCanvas, label, drawStars } from './views.js';
+import { TAU, DEG, INCLINATION, CITY } from './model.js';
+import { fitCanvas, label, drawStars, roundRect } from './views.js';
 
 const AXIAL_TILT = 23.44 * DEG; // inclinaison de l'axe de rotation terrestre
 
@@ -81,7 +81,7 @@ export class View3D {
     canvas.addEventListener('dblclick', () => { this.yaw = -0.9; this.pitch = 0.42; this.zoom = 1; });
   }
 
-  draw(s) {
+  draw(s, hud) {
     const { ctx, w, h } = fitCanvas(this.canvas);
     if (w < 40 || h < 40) return; // canvas pas encore dimensionné
     ctx.fillStyle = C.bg; ctx.fillRect(0, 0, w, h);
@@ -150,6 +150,17 @@ export class View3D {
     poly(Array.from({ length: 60 }, (_, i) => ringPt(i / 60 * TAU, rOrbM * 1.16)), true);
     ctx.fillStyle = 'rgba(169,139,255,0.07)'; ctx.fill();
     ctx.strokeStyle = 'rgba(169,139,255,0.25)'; ctx.stroke();
+
+    // axe Soleil–Terre : c'est sur cet axe que se jouent les alignements ;
+    // il s'allume quand les conditions d'éclipse sont réunies
+    const hot = hud && hud.tone === 'eclipse';
+    const uE = norm3(E);
+    ctx.setLineDash([3, 7]);
+    ctx.strokeStyle = hot ? 'rgba(255,207,92,0.8)' : 'rgba(255,207,92,0.22)';
+    ctx.lineWidth = hot ? 2 : 1;
+    if (hot) { ctx.shadowColor = C.sun; ctx.shadowBlur = 8; }
+    line([0, 0, 0], [E[0] + uE[0] * rOrbM * 1.6, E[1] + uE[1] * rOrbM * 1.6, 0]);
+    ctx.shadowBlur = 0; ctx.setLineDash([]); ctx.lineWidth = 1;
 
     // ligne des nœuds : l'intersection des deux plans
     ctx.setLineDash([7, 5]);
@@ -236,12 +247,14 @@ export class View3D {
             E[2] + nearTip[1][2] * rE * 1.02 * nearTip[2]], nearTip[0]);
       const pTop = P(top);
       label(ctx, 'N', pTop[0] + 6, pTop[1] - 6, { alpha: 0.6, size: 10 });
-      // point-ville sur l'équateur (tourné avec la Terre, dans le plan équatorial incliné)
+      // le point blanc : l'Espagne, à sa latitude (40,4° N) sur la sphère inclinée,
+      // entraînée par la rotation de la Terre
       const e1 = [Math.cos(AXIAL_TILT), 0, -Math.sin(AXIAL_TILT)], e2 = [0, 1, 0];
-      const cs = Math.cos(s.earthSpin), sn = Math.sin(s.earthSpin);
-      const city = [E[0] + rE * 0.97 * (cs * e1[0] + sn * e2[0]),
-                    E[1] + rE * 0.97 * (cs * e1[1] + sn * e2[1]),
-                    E[2] + rE * 0.97 * (cs * e1[2] + sn * e2[2])];
+      const cs = Math.cos(s.cityAzimuth), sn = Math.sin(s.cityAzimuth);
+      const cl = Math.cos(CITY.latDeg * DEG), sl = Math.sin(CITY.latDeg * DEG);
+      const city = [E[0] + rE * 0.98 * (cl * (cs * e1[0] + sn * e2[0]) + sl * ax[0]),
+                    E[1] + rE * 0.98 * (cl * (cs * e1[1] + sn * e2[1]) + sl * ax[1]),
+                    E[2] + rE * 0.98 * (cl * (cs * e1[2] + sn * e2[2]) + sl * ax[2])];
       if (dot3(norm3([city[0] - E[0], city[1] - E[1], city[2] - E[2]]), toCam) > 0.05) {
         const pc = P(city);
         ctx.beginPath(); ctx.arc(pc[0], pc[1], 2.2, 0, TAU); ctx.fillStyle = C.city; ctx.fill();
@@ -282,6 +295,29 @@ export class View3D {
       ctx.strokeStyle = `rgba(255,207,92,${0.9 * this.flash})`; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.arc(pM[0], pM[1], rM * pM[3] + 4 + (1 - this.flash) * 26, 0, TAU); ctx.stroke();
       this.flash = Math.max(0, this.flash - 0.016);
+    }
+
+    // ---- cartouche date + phase + conditions, en direct ----
+    if (hud) {
+      ctx.font = '600 13px system-ui, sans-serif';
+      const w1 = ctx.measureText(hud.date).width;
+      ctx.font = '11px system-ui, sans-serif';
+      const w2 = ctx.measureText(hud.phase).width;
+      const w3 = ctx.measureText(hud.status).width;
+      const bw = Math.min(w - 20, Math.max(w1, w2, w3) + 24);
+      roundRect(ctx, 10, 10, bw, 64, 9);
+      ctx.fillStyle = 'rgba(7,11,23,0.66)'; ctx.fill();
+      ctx.strokeStyle = hot ? 'rgba(255,159,28,0.8)' : 'rgba(38,48,79,0.95)';
+      ctx.lineWidth = 1; ctx.stroke();
+      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.font = '600 13px system-ui, sans-serif';
+      ctx.fillStyle = 'rgba(233,237,248,0.95)';
+      ctx.fillText(hud.date, 22, 27);
+      ctx.font = '11px system-ui, sans-serif';
+      ctx.fillStyle = 'rgba(154,165,195,0.95)';
+      ctx.fillText(hud.phase, 22, 44);
+      ctx.fillStyle = hot ? C.sun : 'rgba(205,215,240,0.9)';
+      ctx.fillText(hud.status, 22, 59);
     }
   }
 }
