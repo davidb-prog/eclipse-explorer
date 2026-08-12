@@ -4,6 +4,7 @@ import { state, phaseName, daysSinceJ2000, msFromDays, nextSyzygy, nextEclipse,
          nextSeasonCenter, syzygiesBetween, classifyEclipse, LIMITS,
          INCLINATION, DEG, wrapPi } from './model.js';
 import { TopView, SideView, PhaseView } from './views.js';
+import { View3D } from './view3d.js';
 
 const $ = (id) => document.getElementById(id);
 const nf1 = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -25,6 +26,7 @@ const sim = {
 const topView = new TopView($('top-view'));
 const sideView = new SideView($('side-view'));
 const phaseView = new PhaseView($('phase-view'));
+const view3d = new View3D($('view-3d'));
 
 const KIND_FR = { solar: 'de Soleil', lunar: 'de Lune' };
 let lastLoggedT = -Infinity;
@@ -61,6 +63,7 @@ function eclipseReached(e) {
   sim.t = e.t;
   setPlaying(false);
   topView.flash = 1;
+  view3d.flash = 1;
   logEclipse(e);
   showBanner(e);
 }
@@ -73,6 +76,7 @@ function handleCrossings(t0, t1) {
     if (!e) continue;
     if (sim.autoPause) { eclipseReached(e); break; }
     topView.flash = 1;
+    view3d.flash = 1;
     logEclipse(e);
     showBanner(e);
   }
@@ -122,7 +126,11 @@ $('btn-solar').addEventListener('click', () => eclipseReached(nextEclipse(sim.t 
 $('btn-lunar').addEventListener('click', () => eclipseReached(nextEclipse(sim.t + 0.01, 'lunar')));
 $('btn-today').addEventListener('click', () => { sim.t = daysSinceJ2000(Date.now()); });
 $('autopause').addEventListener('change', (e) => { sim.autoPause = e.target.checked; });
-$('exag-toggle').addEventListener('change', (e) => { sideView.exag = e.target.checked ? 4 : 1; });
+$('exag-toggle').addEventListener('change', (e) => {
+  const exag = e.target.checked ? 4 : 1;
+  sideView.exag = exag;
+  view3d.exag = exag;
+});
 
 // ---- panneaux d'état ----
 
@@ -177,19 +185,24 @@ function updatePanel(s) {
 
 let lastMs = performance.now();
 function frame(ms) {
-  const dt = Math.min((ms - lastMs) / 1000, 0.1);
-  lastMs = ms;
-  if (sim.playing) {
-    const t0 = sim.t;
-    sim.t += sim.speed * dt;
-    handleCrossings(t0, sim.t);
+  try {
+    const dt = Math.min((ms - lastMs) / 1000, 0.1);
+    lastMs = ms;
+    if (sim.playing) {
+      const t0 = sim.t;
+      sim.t += sim.speed * dt;
+      handleCrossings(t0, sim.t);
+    }
+    const s = state(sim.t);
+    topView.draw(s);
+    sideView.draw(s);
+    view3d.draw(s);
+    phaseView.draw(s);
+    updatePanel(s);
+  } finally {
+    // la boucle survit à un raté de rendu ponctuel (canvas en cours de layout…)
+    requestAnimationFrame(frame);
   }
-  const s = state(sim.t);
-  topView.draw(s);
-  sideView.draw(s);
-  phaseView.draw(s);
-  updatePanel(s);
-  requestAnimationFrame(frame);
 }
 
 setPlaying(sim.playing);

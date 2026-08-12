@@ -17,6 +17,11 @@ Site web pédagogique et interactif, pensé pour expliquer aux enfants :
   ligne des nœuds, ombres, saisons d'éclipses.
 - **Vue par la tranche** : l'inclinaison de l'orbite lunaire, l'ombre de la Terre, la zone où une
   éclipse de Soleil est possible. Inclinaison exagérée ×4 (bascule vers l'échelle réelle).
+- **Vue 3D orbitable** (moteur de projection maison, toujours zéro dépendance) : les deux plans
+  (écliptique + orbite lunaire inclinée) et leur intersection à la ligne des nœuds, l'axe de la
+  Terre à 23,4°, sphères éclairées par le Soleil sous n'importe quel angle, rotations propres
+  visibles (point-ville, face lunaire). Glisser pour tourner, molette/pincement pour zoomer,
+  double-clic pour recentrer.
 - **Phase de la Lune** telle que vue depuis la Terre, avec nom et % éclairé.
 - **Vitesse réglable** (de ~1 h/s à 120 j/s) — les périodes relatives sont physiquement exactes.
 - **Curseur « à la main »** pour avancer/reculer le temps en tirant.
@@ -72,6 +77,7 @@ du couloir de totalité) est hors modèle. C'est un outil pour comprendre, pas u
 index.html          page unique (simulateur + explications)
 css/style.css       thème sombre, responsive
 js/model.js         modèle astronomique (pur, testable sans navigateur)
-js/views.js         rendus canvas (vue de dessus, tranche, phase)
+js/views.js         rendus canvas 2D (vue de dessus, tranche, phase)
+js/view3d.js        vue 3D orbitable (projection perspective maison)
 js/main.js          boucle d'animation + contrôles
 ```

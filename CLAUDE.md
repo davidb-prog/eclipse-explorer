@@ -23,8 +23,10 @@ Terre et de la Lune et les conditions d'une éclipse. Français uniquement.
 
 - `index.html` — page unique : simulateur + sections d'explications (+ figures SVG inline)
 - `css/style.css` — thème sombre, responsive, aucune lib
-- `js/model.js` — astronomie (éléments moyens, syzygies, classification des éclipses)
-- `js/views.js` — rendus canvas (vue de dessus, vue par la tranche, phase)
+- `js/model.js` — astronomie (éléments moyens + corrections, syzygies, classification des éclipses)
+- `js/views.js` — rendus canvas 2D (vue de dessus, vue par la tranche, phase)
+- `js/view3d.js` — vue 3D orbitable : projection perspective maison, tri peintre, sphères
+  éclairées façon « phase généralisée » — pas de lib 3D, c'est voulu
 - `js/main.js` — boucle rAF + contrôles
 
 ## Conventions

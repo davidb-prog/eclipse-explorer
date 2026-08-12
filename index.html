@@ -89,6 +89,21 @@
       </div>
     </div>
 
+    <div class="panel canvas-panel panel-3d">
+      <div class="canvas-title">Vue 3D — tournez autour du système
+        <span class="hint">(glissez pour changer d’angle · molette ou pincement pour zoomer · double-clic pour recentrer)</span></div>
+      <div class="canvas-wrap ratio-3d">
+        <canvas id="view-3d" aria-label="Vue 3D interactive : la Terre et la Lune tournent sur elles-mêmes et sur leurs orbites ; le plan de l’orbite lunaire est incliné par rapport au plan de l’écliptique. Faites glisser pour changer d’angle."></canvas>
+      </div>
+      <ul class="legend">
+        <li><span class="sw sw-ecl"></span>Plan de l’écliptique (l’orbite de la Terre)</li>
+        <li><span class="sw sw-lun"></span>Plan de l’orbite de la Lune, incliné de 5,1°</li>
+        <li><span class="dot dot-node"></span>Nœuds : là où les deux plans se croisent</li>
+        <li>Axe de la Terre incliné de 23,4° (l’origine des saisons)</li>
+        <li class="note">Astuce : mettez l’œil au ras du plan gris pour voir la Lune monter et descendre</li>
+      </ul>
+    </div>
+
     <div class="panel controls" role="group" aria-label="Contrôles de la simulation">
       <div class="controls-row">
         <button id="btn-play" class="primary">⏸ Pause</button>
@@ -154,8 +169,8 @@
         par rapport au plan de l’orbite terrestre (ce plan s’appelle l’<strong>écliptique</strong>).
         Cinq degrés, ça paraît minuscule, mais cela représente jusqu’à <strong>35 000 km</strong> au-dessus
         ou au-dessous du plan — bien plus qu’il n’en faut pour que les ombres se ratent.</p>
-      <p>Regardez la vue par la tranche : presque à chaque alignement, la Lune passe <strong>trop haut ou
-        trop bas</strong>. Une éclipse exige donc <strong>deux coïncidences en même temps</strong> :
+      <p>Regardez la vue par la tranche, ou faites pivoter la vue 3D pour mettre l’œil au ras du plan
+        gris : presque à chaque alignement, la Lune passe <strong>trop haut ou trop bas</strong>. Une éclipse exige donc <strong>deux coïncidences en même temps</strong> :
         un alignement Soleil–Terre–Lune (nouvelle ou pleine lune) <em>et</em> une Lune tout près du plan,
         c’est-à-dire près d’un <strong>nœud</strong> de son orbite. C’est exactement ce que surveille le
         panneau « conditions » du simulateur.</p>

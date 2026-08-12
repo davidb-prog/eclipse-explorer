@@ -27,7 +27,7 @@ export function fitCanvas(canvas) {
 const pt = (cx, cy, r, a) => [cx + r * Math.cos(a), cy - r * Math.sin(a)];
 function arcSeg(ctx, x, y, r, a0, a1) { ctx.arc(x, y, r, -a0, -a1, true); }
 
-function drawStars(view, ctx, w, h, count) {
+export function drawStars(view, ctx, w, h, count) {
   const key = w + 'x' + h;
   if (view._starKey !== key) {
     view._starKey = key;
@@ -54,7 +54,7 @@ function marker(ctx, x, y, r, a, color, size) {
   ctx.beginPath(); ctx.arc(mx, my, size, 0, TAU); ctx.fillStyle = color; ctx.fill();
 }
 
-function label(ctx, text, x, y, { align = 'left', alpha = 0.78, size = 11 } = {}) {
+export function label(ctx, text, x, y, { align = 'left', alpha = 0.78, size = 11 } = {}) {
   ctx.font = `${size}px system-ui, sans-serif`;
   ctx.fillStyle = `rgba(205,215,240,${alpha})`;
   ctx.textAlign = align; ctx.textBaseline = 'middle';

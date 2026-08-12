@@ -60,7 +60,15 @@ main { max-width: 1180px; margin: 0 auto; padding: 0 20px 60px; }
 .canvas-wrap { position: relative; border-radius: 10px; overflow: hidden; background: #070b17; }
 .ratio-square { aspect-ratio: 1 / 1; }
 .ratio-wide { aspect-ratio: 16 / 10; }
+.ratio-3d { aspect-ratio: 16 / 9; max-height: 540px; }
 .canvas-wrap canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+.panel-3d { margin-top: 16px; }
+#view-3d { touch-action: none; cursor: grab; }
+#view-3d:active { cursor: grabbing; }
+.sw { display: inline-block; width: 14px; height: 9px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.sw-ecl { background: rgba(160, 175, 220, .28); border: 1px solid rgba(160, 175, 220, .55); }
+.sw-lun { background: rgba(169, 139, 255, .25); border: 1px solid rgba(169, 139, 255, .6); }
 
 .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; list-style: none; margin: 10px 4px 0; padding: 0; font-size: .8rem; color: var(--muted); }
 .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
