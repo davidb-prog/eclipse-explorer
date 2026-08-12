@@ -46,6 +46,11 @@ python3 -m http.server 8000
 
 puis ouvrir <http://localhost:8000>.
 
+> `vercel.json` (`deploymentEnabled: false`) : tant que ce projet vit sur une branche du repo
+> `adaptive-training-app` (connecté à Vercel pour l'app Next.js), ce fichier empêche Vercel de
+> tenter — et rater — un déploiement de prévisualisation à chaque push. À supprimer une fois le
+> projet migré dans son propre repo.
+
 ## Déployer sur GitHub Pages
 
 Le workflow `.github/workflows/deploy-pages.yml` publie le site à chaque push sur `main`.
