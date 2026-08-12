@@ -50,7 +50,8 @@ function showBanner(e) {
 function logEclipse(e) {
   if (Math.abs(e.t - lastLoggedT) < 0.5) return; // déjà consignée
   lastLoggedT = e.t;
-  $('log-empty')?.remove();
+  const empty = $('log-empty'); // pas d'optional chaining : Safari iOS < 13.1 ne le parse pas
+  if (empty) empty.remove();
   const li = document.createElement('li');
   li.innerHTML =
     `<span class="tag ${e.kind === 'solar' ? 'tag-solar' : 'tag-lunar'}">${e.kind === 'solar' ? 'Soleil' : 'Lune'}</span>` +

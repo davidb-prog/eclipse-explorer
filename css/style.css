@@ -61,7 +61,13 @@ main { max-width: 1180px; margin: 0 auto; padding: 0 20px 60px; }
 .ratio-square { aspect-ratio: 1 / 1; }
 .ratio-wide { aspect-ratio: 16 / 10; }
 .ratio-3d { aspect-ratio: 16 / 9; max-height: 540px; }
-.canvas-wrap canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* repli pour navigateurs sans aspect-ratio (Safari iOS < 15) : hauteurs fixes */
+@supports not (aspect-ratio: 1 / 1) {
+  .ratio-square { height: min(92vw, 560px); }
+  .ratio-wide { height: min(58vw, 320px); }
+  .ratio-3d { height: min(56vw, 540px); }
+}
+.canvas-wrap canvas { position: absolute; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; display: block; }
 
 .panel-3d { margin-top: 16px; }
 #view-3d { touch-action: none; cursor: grab; }
@@ -80,14 +86,15 @@ main { max-width: 1180px; margin: 0 auto; padding: 0 20px 60px; }
   display: none; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 16px;
   padding: 12px 18px; max-width: calc(100% - 24px);
   background: rgba(7, 11, 23, .74); border: 1px solid var(--border); border-radius: 14px;
+  -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
 }
 .fs-controls .scrub { flex: 1; min-width: 220px; }
 .canvas-wrap.is-fs .fs-controls { display: flex; }
 .canvas-wrap:fullscreen { aspect-ratio: auto; max-height: none; }
 .canvas-wrap.fs-fallback {
-  position: fixed; inset: 0; z-index: 60;
-  aspect-ratio: auto; max-height: none; border-radius: 0;
+  position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 60;
+  aspect-ratio: auto; height: auto; max-height: none; border-radius: 0;
 }
 .sw { display: inline-block; width: 14px; height: 9px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
 .sw-ecl { background: rgba(160, 175, 220, .28); border: 1px solid rgba(160, 175, 220, .55); }
