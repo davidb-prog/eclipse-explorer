@@ -4,7 +4,7 @@
 // Projection perspective maison sur canvas 2D — aucune dépendance, mêmes
 // positions vraies que les autres vues (js/model.js).
 
-import { TAU, DEG, INCLINATION, CITY } from './model.js';
+import { TAU, DEG, INCLINATION, CITY, wrapPi } from './model.js';
 import { fitCanvas, label, drawStars, roundRect } from './views.js';
 
 const AXIAL_TILT = 23.44 * DEG; // inclinaison de l'axe de rotation terrestre
@@ -220,6 +220,44 @@ export class View3D {
         ctx.beginPath(); ctx.arc(pq[0], pq[1], 3.2, 0, TAU); ctx.fillStyle = C.node; ctx.fill();
         ctx.shadowBlur = 0;
       } });
+    }
+
+    // cônes d'ombre : quad écran tendu entre deux points 3D (largeurs en px).
+    // C'est eux qui montrent qu'un alignement imparfait éclipse quand même :
+    // l'ombre est assez large pour toucher la Terre tant que |β| reste petit.
+    const shadowQuad = (A, B, wa, wb, alpha) => {
+      const pa = P(A), pb = P(B);
+      const dx = pb[0] - pa[0], dy = pb[1] - pa[1];
+      const l = Math.hypot(dx, dy) || 1;
+      const px = -dy / l, py = dx / l;
+      return { d: (pa[2] + pb[2]) / 2, draw: () => {
+        ctx.beginPath();
+        ctx.moveTo(pa[0] + px * wa, pa[1] + py * wa);
+        ctx.lineTo(pb[0] + px * wb, pb[1] + py * wb);
+        ctx.lineTo(pb[0] - px * wb, pb[1] - py * wb);
+        ctx.lineTo(pa[0] - px * wa, pa[1] - py * wa);
+        ctx.closePath();
+        ctx.fillStyle = `rgba(0,0,0,${alpha})`; ctx.fill();
+        ctx.strokeStyle = 'rgba(150,165,210,0.22)'; ctx.lineWidth = 1; ctx.stroke();
+      } };
+    };
+    // ombre de la Terre, toujours visible : la Lune la traverse → éclipse de Lune
+    const pE0 = P(E);
+    items.push(shadowQuad(
+      [E[0] + uE[0] * rE * 0.9, E[1] + uE[1] * rE * 0.9, 0],
+      [E[0] + uE[0] * rOrbM * 1.45, E[1] + uE[1] * rOrbM * 1.45, 0],
+      rE * 0.85 * pE0[3], rE * 0.4 * pE0[3], 0.5));
+    // ombre de la Lune, à l'approche de la nouvelle lune : elle touche la
+    // Terre (même en la frôlant par le haut ou le bas) → éclipse de Soleil
+    const dNewMoon = Math.abs(wrapPi(s.elong));
+    if (dNewMoon < 0.5) {
+      const uM = norm3(M);
+      const aM = 0.55 * (1 - dNewMoon / 0.5);
+      const pM0 = P(M);
+      items.push(shadowQuad(
+        [M[0] + uM[0] * rM * 0.8, M[1] + uM[1] * rM * 0.8, M[2] + uM[2] * rM * 0.8],
+        [M[0] + uM[0] * rOrbM * 1.3, M[1] + uM[1] * rOrbM * 1.3, M[2] + uM[2] * rOrbM * 1.3],
+        rM * 0.8 * pM0[3], rM * 0.3 * pM0[3], aM));
     }
 
     // direction écran du Soleil vu d'un corps + cosinus vue/Soleil

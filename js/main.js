@@ -156,7 +156,7 @@ function buildHud(s, cond, nextE) {
   let status;
   let tone = 'info';
   if (cond.nearSyz && cond.nearNode) {
-    status = `Conditions réunies : éclipse de ${cond.newSide ? 'Soleil' : 'Lune'} !`;
+    status = `Conditions réunies : éclipse de ${cond.newSide ? 'Soleil' : 'Lune'} ! · β ${nf1s.format(s.lat / DEG)}°`;
     tone = 'eclipse';
   } else if (cond.nearSyz) {
     status = `Pas d’éclipse : la Lune passe ${s.lat >= 0 ? 'au-dessus' : 'au-dessous'} du plan`;
