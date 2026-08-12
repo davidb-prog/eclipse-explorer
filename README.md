@@ -23,7 +23,8 @@ Site web pédagogique et interactif, pensé pour expliquer aux enfants :
   Terre à 23,4°, sphères éclairées par le Soleil sous n'importe quel angle, rotations propres
   visibles (point Espagne, face lunaire). Cartouche en direct : date, phase, conditions d'éclipse ;
   axe des syzygies qui s'allume quand elles sont réunies. Glisser pour tourner, molette/pincement
-  pour zoomer, double-clic pour recentrer.
+  pour zoomer, double-clic pour recentrer. **Mode plein écran** (bouton ⛶, repli CSS sur iOS) avec
+  barre de contrôles superposée : lecture/pause, vitesse, curseur passé ⟷ futur, sauts d'éclipse.
 - **Phase de la Lune** telle que vue depuis la Terre, avec nom et % éclairé.
 - **Vitesse réglable** (de ~1 h/s à 120 j/s) — les périodes relatives sont physiquement exactes.
 - **Curseur « à la main »** pour avancer/reculer le temps en tirant.

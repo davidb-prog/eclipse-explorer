@@ -34,7 +34,9 @@ let bannerTimer = 0;
 
 function setPlaying(p) {
   sim.playing = p;
-  $('btn-play').textContent = p ? '⏸ Pause' : '▶ Lecture';
+  const text = p ? '⏸ Pause' : '▶ Lecture';
+  $('btn-play').textContent = text;
+  $('fs-play').textContent = text;
 }
 
 function showBanner(e) {
@@ -85,6 +87,7 @@ function handleCrossings(t0, t1) {
 // ---- contrôles ----
 
 $('btn-play').addEventListener('click', () => setPlaying(!sim.playing));
+$('fs-play').addEventListener('click', () => setPlaying(!sim.playing));
 document.addEventListener('keydown', (e) => {
   if (e.code === 'Space' && !e.target.closest('button, input, a')) {
     e.preventDefault();
@@ -92,27 +95,59 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
-const speedInput = $('speed');
-function applySpeed() {
-  sim.speed = SPEEDS[+speedInput.value];
-  $('speed-label').textContent = sim.speed < 1 ? `${nf1.format(sim.speed * 24)} h/s` : `${sim.speed} j/s`;
+// Vitesse : deux curseurs (page + plein écran) pilotent la même valeur
+const speedInputs = [$('speed'), $('fs-speed')];
+function applySpeed(idx) {
+  sim.speed = SPEEDS[idx];
+  const text = sim.speed < 1 ? `${nf1.format(sim.speed * 24)} h/s` : `${sim.speed} j/s`;
+  for (const inp of speedInputs) inp.value = idx;
+  $('speed-label').textContent = text;
+  $('fs-speed-label').textContent = text;
 }
-speedInput.addEventListener('input', applySpeed);
-applySpeed();
+speedInputs.forEach((inp) => inp.addEventListener('input', () => applySpeed(+inp.value)));
+applySpeed(3);
 
 // Molette de temps : on tire le curseur pour avancer ou reculer à la main,
 // il revient au centre au relâchement. Tous les astres suivent, physique comprise.
-const scrub = $('scrub');
-let scrubPrev = 0;
-scrub.addEventListener('input', () => {
-  const v = +scrub.value;
-  sim.t += v - scrubPrev;
-  scrubPrev = v;
-  setPlaying(false);
+function wireScrub(el) {
+  let prev = 0;
+  el.addEventListener('input', () => {
+    const v = +el.value;
+    sim.t += v - prev;
+    prev = v;
+    setPlaying(false);
+  });
+  const reset = () => { el.value = 0; prev = 0; };
+  el.addEventListener('change', reset);
+  el.addEventListener('pointerup', reset);
+}
+wireScrub($('scrub'));
+wireScrub($('fs-scrub'));
+
+// Plein écran de la vue 3D : API Fullscreen quand elle existe (clic requis),
+// sinon repli CSS plein-viewport (Safari iOS notamment).
+const wrap3d = $('wrap-3d');
+const fsBtn = $('fs-toggle');
+function setFsUi(active) {
+  wrap3d.classList.toggle('is-fs', active);
+  fsBtn.title = active ? 'Quitter le plein écran' : 'Plein écran';
+}
+fsBtn.addEventListener('click', async () => {
+  if (document.fullscreenElement === wrap3d) { document.exitFullscreen(); return; }
+  if (wrap3d.classList.contains('fs-fallback')) { wrap3d.classList.remove('fs-fallback'); setFsUi(false); return; }
+  if (wrap3d.requestFullscreen) {
+    try { await wrap3d.requestFullscreen(); return; } catch { /* on retombe sur le repli CSS */ }
+  }
+  wrap3d.classList.add('fs-fallback');
+  setFsUi(true);
 });
-const scrubReset = () => { scrub.value = 0; scrubPrev = 0; };
-scrub.addEventListener('change', scrubReset);
-scrub.addEventListener('pointerup', scrubReset);
+document.addEventListener('fullscreenchange', () => setFsUi(document.fullscreenElement === wrap3d));
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && wrap3d.classList.contains('fs-fallback')) {
+    wrap3d.classList.remove('fs-fallback');
+    setFsUi(false);
+  }
+});
 
 $('btn-new-moon').addEventListener('click', () => { sim.t = nextSyzygy(sim.t + 0.01, 'new').t; });
 $('btn-full-moon').addEventListener('click', () => { sim.t = nextSyzygy(sim.t + 0.01, 'full').t; });
@@ -122,8 +157,12 @@ $('btn-season').addEventListener('click', () => {
   sim.t = c - 12; // on arrive un peu avant le cœur de la saison, pour la voir se jouer
   setPlaying(true);
 });
-$('btn-solar').addEventListener('click', () => eclipseReached(nextEclipse(sim.t + 0.01, 'solar')));
-$('btn-lunar').addEventListener('click', () => eclipseReached(nextEclipse(sim.t + 0.01, 'lunar')));
+const jumpSolar = () => eclipseReached(nextEclipse(sim.t + 0.01, 'solar'));
+const jumpLunar = () => eclipseReached(nextEclipse(sim.t + 0.01, 'lunar'));
+$('btn-solar').addEventListener('click', jumpSolar);
+$('btn-lunar').addEventListener('click', jumpLunar);
+$('fs-solar').addEventListener('click', jumpSolar);
+$('fs-lunar').addEventListener('click', jumpLunar);
 $('btn-today').addEventListener('click', () => { sim.t = daysSinceJ2000(Date.now()); });
 $('autopause').addEventListener('change', (e) => { sim.autoPause = e.target.checked; });
 $('exag-toggle').addEventListener('change', (e) => {

@@ -92,8 +92,23 @@
     <div class="panel canvas-panel panel-3d">
       <div class="canvas-title">Vue 3D — tournez autour du système
         <span class="hint">(glissez pour changer d’angle · molette ou pincement pour zoomer · double-clic pour recentrer)</span></div>
-      <div class="canvas-wrap ratio-3d">
+      <div class="canvas-wrap ratio-3d" id="wrap-3d">
         <canvas id="view-3d" aria-label="Vue 3D interactive : la Terre et la Lune tournent sur elles-mêmes et sur leurs orbites ; le plan de l’orbite lunaire est incliné par rapport au plan de l’écliptique. Faites glisser pour changer d’angle."></canvas>
+        <button id="fs-toggle" class="fs-btn" title="Plein écran" aria-label="Basculer la vue 3D en plein écran">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+        </button>
+        <div id="fs-controls" class="fs-controls" role="group" aria-label="Contrôles en plein écran">
+          <button id="fs-play" class="primary">⏸ Pause</button>
+          <label class="speed">Vitesse
+            <input type="range" id="fs-speed" min="0" max="6" step="1" value="3" aria-label="Vitesse de la simulation">
+            <span id="fs-speed-label">3 j/s</span>
+          </label>
+          <label class="scrub">Passé ⟷ futur <span class="hint">(tirez, le curseur revient au centre)</span>
+            <input type="range" id="fs-scrub" min="-30" max="30" step="0.25" value="0" aria-label="Faire avancer ou reculer le temps à la main">
+          </label>
+          <button id="fs-solar" class="accent" title="Saute à la prochaine éclipse de Soleil">☀️ Soleil</button>
+          <button id="fs-lunar" class="accent-lunar" title="Saute à la prochaine éclipse de Lune">🌙 Lune</button>
+        </div>
       </div>
       <ul class="legend">
         <li><span class="sw sw-ecl"></span>Plan de l’écliptique (l’orbite de la Terre)</li>

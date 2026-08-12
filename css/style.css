@@ -66,6 +66,29 @@ main { max-width: 1180px; margin: 0 auto; padding: 0 20px 60px; }
 .panel-3d { margin-top: 16px; }
 #view-3d { touch-action: none; cursor: grab; }
 #view-3d:active { cursor: grabbing; }
+
+/* plein écran de la vue 3D (natif :fullscreen, ou repli .fs-fallback pour iOS) */
+.fs-btn {
+  position: absolute; top: 10px; right: 10px; z-index: 5;
+  width: 40px; height: 40px; padding: 0; display: grid; place-items: center;
+  background: rgba(7, 11, 23, .62); border: 1px solid var(--border); border-radius: 10px;
+}
+.fs-btn svg { width: 18px; height: 18px; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; }
+.fs-btn:hover svg { stroke: var(--text); }
+.fs-controls {
+  position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 5;
+  display: none; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 16px;
+  padding: 12px 18px; max-width: calc(100% - 24px);
+  background: rgba(7, 11, 23, .74); border: 1px solid var(--border); border-radius: 14px;
+  backdrop-filter: blur(6px);
+}
+.fs-controls .scrub { flex: 1; min-width: 220px; }
+.canvas-wrap.is-fs .fs-controls { display: flex; }
+.canvas-wrap:fullscreen { aspect-ratio: auto; max-height: none; }
+.canvas-wrap.fs-fallback {
+  position: fixed; inset: 0; z-index: 60;
+  aspect-ratio: auto; max-height: none; border-radius: 0;
+}
 .sw { display: inline-block; width: 14px; height: 9px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
 .sw-ecl { background: rgba(160, 175, 220, .28); border: 1px solid rgba(160, 175, 220, .55); }
 .sw-lun { background: rgba(169, 139, 255, .25); border: 1px solid rgba(169, 139, 255, .6); }
