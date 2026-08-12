@@ -152,6 +152,7 @@ button:hover { filter: brightness(1.25); }
 button:active { transform: translateY(1px); }
 button.primary { background: #243158; border-color: #3b4c86; min-width: 112px; }
 button.accent { background: linear-gradient(180deg, #4a3a0d, #332807); border-color: var(--sun-deep); color: var(--sun); }
+button.accent-lunar { background: linear-gradient(180deg, #2b1e52, #1c1433); border-color: #5f43b3; color: var(--south); }
 button.mini { padding: 3px 10px; font-size: .78rem; border-radius: 8px; }
 
 .speed { display: flex; align-items: center; gap: 8px; font-size: .85rem; color: var(--muted); }
