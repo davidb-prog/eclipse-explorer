@@ -9,7 +9,10 @@ Terre et de la Lune et les conditions d'une éclipse. Français uniquement.
   ouvrable avec `python3 -m http.server` et déployable tel quel sur GitHub Pages.
 - **Honnêteté physique** : les durées relatives (jour, mois sidéral/synodique/draconitique, année,
   saisons d'éclipses, cycle nodal 18,6 ans) émergent des éléments moyens J2000 dans `js/model.js` —
-  ne jamais les hardcoder ailleurs. Les échelles de tailles/distances sont exagérées et doivent
+  ne jamais les hardcoder ailleurs. Les longitudes vraies incluent les corrections périodiques
+  principales (équation du centre, évection, variation — Meeus ch. 25/47), ce qui met les éclipses
+  au bon jour : ne pas retirer ces termes, et vérifier toute modification du modèle contre une liste
+  d'éclipses réelles (cf. README). Les échelles de tailles/distances sont exagérées et doivent
   rester signalées comme telles dans l'UI.
 - `js/model.js` est pur (aucun accès DOM) et doit le rester : il se teste sous Node avec
   `node --input-type=module -e "import('./js/model.js').then(...)"`.

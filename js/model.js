@@ -1,10 +1,14 @@
 // Modèle astronomique simplifié du système Soleil–Terre–Lune.
 //
-// Éléments moyens à l'époque J2000 (d'après J. Meeus, "Astronomical
-// Algorithms", valeurs arrondies) et mouvements circulaires uniformes.
-// Suffisant pour reproduire fidèlement les phases, la ligne des nœuds, les
-// saisons d'éclipses et la régression du nœud en 18,6 ans — mais pas pour
-// prédire une éclipse réelle à l'heure près (écart typique : 1 à 2 jours).
+// Éléments moyens à l'époque J2000 complétés des principales corrections
+// périodiques — équation du centre, évection, variation (J. Meeus,
+// "Astronomical Algorithms", ch. 25 et 47, termes dominants, valeurs
+// arrondies). Les orbites elliptiques font accélérer et ralentir les astres
+// (2e loi de Kepler) : sans ces corrections, l'instant des syzygies dérive
+// jusqu'à ±14 h et une éclipse peut tomber la veille ou le lendemain.
+// Avec elles, les dates d'éclipses tombent le bon jour (heure à quelques
+// dizaines de minutes près). La visibilité locale (où l'éclipse se voit sur
+// Terre) reste hors modèle.
 
 export const DEG = Math.PI / 180;
 export const TAU = Math.PI * 2;
@@ -50,10 +54,30 @@ const rateOf = (el) => el[1] * DEG; // rad/jour
 export function daysSinceJ2000(ms) { return (ms - J2000_MS) / 86400000; }
 export function msFromDays(t) { return J2000_MS + t * 86400000; }
 
+// Longitudes vraies = longitudes moyennes + corrections périodiques
+// principales (Meeus ch. 25 et 47). C'est ce qui fait tomber les syzygies —
+// donc les éclipses — au bon moment.
+function trueLongitudes(t) {
+  const D = angleAt(EL.moonLon, t) - angleAt(EL.sunLon, t); // élongation moyenne
+  const Mp = angleAt(EL.moonAnom, t);                        // anomalie moyenne de la Lune
+  const M = angleAt(EL.sunAnom, t);                          // anomalie moyenne du Soleil
+  const F = angleAt(EL.moonLon, t) - angleAt(EL.node, t);    // argument de latitude moyen
+  const dMoon = (6.289 * Math.sin(Mp)          // équation du centre (orbite elliptique)
+    + 1.274 * Math.sin(2 * D - Mp)             // évection
+    + 0.658 * Math.sin(2 * D)                  // variation
+    + 0.214 * Math.sin(2 * Mp)
+    - 0.185 * Math.sin(M)                      // équation annuelle
+    - 0.114 * Math.sin(2 * F)) * DEG;          // réduction à l'écliptique
+  const dSun = (1.915 * Math.sin(M) + 0.020 * Math.sin(2 * M)) * DEG; // équation du centre
+  return {
+    sunLon: wrap(angleAt(EL.sunLon, t) + dSun),
+    moonLon: wrap(angleAt(EL.moonLon, t) + dMoon),
+  };
+}
+
 // État complet du système à l'instant t (jours depuis J2000).
 export function state(t) {
-  const sunLon = angleAt(EL.sunLon, t);
-  const moonLon = angleAt(EL.moonLon, t);
+  const { sunLon, moonLon } = trueLongitudes(t);
   const node = angleAt(EL.node, t);
   const moonAnom = angleAt(EL.moonAnom, t);
   const sunAnom = angleAt(EL.sunAnom, t);
@@ -94,16 +118,27 @@ const ELONG_BASE = (EL.moonLon[0] - EL.sunLon[0]) * DEG;
 const ELONG_RATE = rateOf(EL.moonLon) - rateOf(EL.sunLon); // rad/jour, > 0
 
 // Prochaine syzygie STRICTEMENT après t. kind : 'new' | 'full' | 'any'
+// Candidats en mouvement moyen (résolution exacte), puis raffinement de
+// Newton sur l'élongation vraie : la vraie syzygie s'écarte de la moyenne
+// de ±0,6 j au plus, et le taux d'élongation varie de moins de 13 %, donc
+// l'itération à pas constant converge en quelques tours (< 1 min d'erreur).
 export function nextSyzygy(t, kind = 'any') {
   const step = kind === 'any' ? Math.PI : TAU;
   const offset = kind === 'full' ? Math.PI : 0;
-  const cur = ELONG_BASE + ELONG_RATE * t;
-  // la marge 1e-9 garantit « strictement après » même quand t est exactement
-  // sur une syzygie (sinon les erreurs d'arrondi peuvent renvoyer la même)
-  const m = Math.floor((cur - offset) / step + 1e-9) + 1;
-  const target = offset + m * step;
-  const isNew = Math.round(target / Math.PI) % 2 === 0;
-  return { t: (target - ELONG_BASE) / ELONG_RATE, isNew };
+  // on démarre la liste des candidats 1,2 j avant t pour ne pas rater une
+  // vraie syzygie antérieure à sa syzygie moyenne
+  let m = Math.floor((ELONG_BASE + ELONG_RATE * (t - 1.2) - offset) / step + 1e-9) + 1;
+  for (let i = 0; i < 5; i++, m++) {
+    const isNew = Math.round((offset + m * step) / Math.PI) % 2 === 0;
+    const target = isNew ? 0 : Math.PI;
+    let tk = (offset + m * step - ELONG_BASE) / ELONG_RATE;
+    for (let j = 0; j < 5; j++) {
+      const l = trueLongitudes(tk);
+      tk -= wrapPi(wrap(l.moonLon - l.sunLon) - target) / ELONG_RATE;
+    }
+    if (tk > t + 1e-6) return { t: tk, isNew };
+  }
+  throw new Error(`nextSyzygy: aucun candidat après t=${t} (kind=${kind})`);
 }
 
 // Classe l'éclipse qui se produit à la syzygie exacte tSyz, ou null.

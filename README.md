@@ -51,15 +51,20 @@ Tout est dans [`js/model.js`](js/model.js) :
 - Éléments moyens à J2000 (d'après J. Meeus, *Astronomical Algorithms*) : longitudes moyennes du
   Soleil et de la Lune, nœud ascendant (rétrograde, période 18,6 ans), anomalies moyennes pour les
   distances Terre–Lune et Terre–Soleil, rotation sidérale de la Terre.
-- Latitude écliptique de la Lune : `β = asin(sin 5,145° · sin(λ − Ω))`.
-- Éclipse détectée à la syzygie exacte (résolution analytique, pas d'itération) quand `|β|` passe
-  sous les limites écliptiques moyennes ; le type totale/annulaire se départage avec les tailles
-  apparentes (distances elliptiques au 1ᵉʳ ordre).
+- **Longitudes vraies** = moyennes + corrections périodiques principales (Meeus ch. 25 et 47) :
+  équation du centre (±6,3°), évection, variation pour la Lune ; équation du centre (±1,9°) pour le
+  Soleil. C'est ce qui fait tomber les syzygies — donc les éclipses — le bon jour.
+- Latitude écliptique de la Lune : `β = asin(sin 5,145° · sin(λ_vraie − Ω))`.
+- Syzygies : candidats analytiques en mouvement moyen, raffinés par itération de Newton sur
+  l'élongation vraie (convergence en 4-5 tours, erreur < 1 min). Éclipse quand `|β|` à la syzygie
+  exacte passe sous les limites écliptiques moyennes ; le type totale/annulaire se départage avec
+  les tailles apparentes (distances elliptiques au 1ᵉʳ ordre).
 - Les périodes émergent du modèle au lieu d'être codées en dur : mois synodique 29,53 j,
   draconitique 27,21 j, saisons d'éclipses tous les 173,3 j, cycle nodal 18,6 ans.
 
-**Limites assumées** : mouvements moyens sans perturbations → les dates simulées peuvent différer
-d'un ou deux jours des éphémérides réelles. C'est un outil pour comprendre, pas pour prédire.
+**Limites assumées** : les dates d'éclipses tombent le bon jour (heure à quelques dizaines de
+minutes près des éphémérides), mais la visibilité locale (où l'éclipse se voit sur Terre, largeur
+du couloir de totalité) est hors modèle. C'est un outil pour comprendre, pas un guide d'observation.
 
 ## Structure
 
