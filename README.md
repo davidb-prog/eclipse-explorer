@@ -1,0 +1,72 @@
+# La mécanique des éclipses 🌒
+
+Site web pédagogique et interactif, pensé pour expliquer aux enfants :
+
+- comment la **Terre tourne sur elle-même** (le jour et la nuit, avec un « point-ville » à suivre) ;
+- comment la **Lune tourne autour de la Terre et sur elle-même** (elle montre toujours la même face) ;
+- comment la **Terre tourne autour du Soleil** (l'année) ;
+- les **plans et inclinaisons des orbites** (l'orbite lunaire est penchée de 5,1° sur l'écliptique) ;
+- et surtout **les deux conditions pour qu'une éclipse se produise** : un alignement (syzygie)
+  *et* une Lune près d'un nœud de son orbite.
+
+![Capture d'écran du simulateur](docs/screenshot.png)
+
+## Fonctionnalités
+
+- **Vue de dessus** : Soleil, Terre (jour/nuit + rotation), Lune (face visible marquée en rouge),
+  ligne des nœuds, ombres, saisons d'éclipses.
+- **Vue par la tranche** : l'inclinaison de l'orbite lunaire, l'ombre de la Terre, la zone où une
+  éclipse de Soleil est possible. Inclinaison exagérée ×4 (bascule vers l'échelle réelle).
+- **Phase de la Lune** telle que vue depuis la Terre, avec nom et % éclairé.
+- **Vitesse réglable** (de ~1 h/s à 120 j/s) — les périodes relatives sont physiquement exactes.
+- **Curseur « à la main »** pour avancer/reculer le temps en tirant.
+- Boutons **« Éclipse de Soleil »** et **« Éclipse de Lune »** : sautent à la prochaine configuration
+  d'éclipse (calcul exact sur le modèle), avec pause et bannière explicative.
+- Panneau de **conditions en direct** (alignement ✓/✗, proximité du nœud ✓/✗) et **journal des éclipses**
+  rencontrées (type totale/annulaire/partielle/pénombrale + latitude β).
+- Sections d'explications illustrées (ombre/pénombre, Lune rousse, saros…).
+
+## Lancer en local
+
+Aucune dépendance, aucun build. Il faut juste un petit serveur statique
+(les modules ES ne se chargent pas depuis `file://`) :
+
+```bash
+python3 -m http.server 8000
+# ou : npx serve
+```
+
+puis ouvrir <http://localhost:8000>.
+
+## Déployer sur GitHub Pages
+
+Le workflow `.github/workflows/deploy-pages.yml` publie le site à chaque push sur `main`.
+Dans les réglages du repo : **Settings → Pages → Source : « GitHub Actions »**
+(le workflow tente aussi de l'activer automatiquement au premier run).
+
+## Le modèle astronomique
+
+Tout est dans [`js/model.js`](js/model.js) :
+
+- Éléments moyens à J2000 (d'après J. Meeus, *Astronomical Algorithms*) : longitudes moyennes du
+  Soleil et de la Lune, nœud ascendant (rétrograde, période 18,6 ans), anomalies moyennes pour les
+  distances Terre–Lune et Terre–Soleil, rotation sidérale de la Terre.
+- Latitude écliptique de la Lune : `β = asin(sin 5,145° · sin(λ − Ω))`.
+- Éclipse détectée à la syzygie exacte (résolution analytique, pas d'itération) quand `|β|` passe
+  sous les limites écliptiques moyennes ; le type totale/annulaire se départage avec les tailles
+  apparentes (distances elliptiques au 1ᵉʳ ordre).
+- Les périodes émergent du modèle au lieu d'être codées en dur : mois synodique 29,53 j,
+  draconitique 27,21 j, saisons d'éclipses tous les 173,3 j, cycle nodal 18,6 ans.
+
+**Limites assumées** : mouvements moyens sans perturbations → les dates simulées peuvent différer
+d'un ou deux jours des éphémérides réelles. C'est un outil pour comprendre, pas pour prédire.
+
+## Structure
+
+```
+index.html          page unique (simulateur + explications)
+css/style.css       thème sombre, responsive
+js/model.js         modèle astronomique (pur, testable sans navigateur)
+js/views.js         rendus canvas (vue de dessus, tranche, phase)
+js/main.js          boucle d'animation + contrôles
+```

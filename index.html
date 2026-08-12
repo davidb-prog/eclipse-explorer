@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La mécanique des éclipses — Soleil, Terre, Lune</title>
+<meta name="description" content="Simulation interactive des rotations de la Terre et de la Lune : jour et nuit, phases, orbites inclinées, ligne des nœuds, saisons d’éclipses — et les deux conditions exactes pour qu’une éclipse de Soleil ou de Lune se produise.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌒</text></svg>">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <p class="kicker">Petit labo d’astronomie</p>
+  <h1>La mécanique des éclipses</h1>
+  <p class="tagline">Pourquoi la Lune change-t-elle de forme ? Pourquoi le Soleil ne s’éteint-il pas
+    à chaque nouvelle lune ? Une simulation pour montrer, à hauteur d’enfant, comment la Terre et la
+    Lune tournent — sur elles-mêmes et autour du Soleil — et les deux coïncidences qui fabriquent une éclipse.</p>
+</header>
+
+<main>
+  <section class="sim" aria-labelledby="sim-title">
+    <h2 id="sim-title" class="visually-hidden">Simulateur</h2>
+
+    <div class="sim-grid">
+      <div class="panel canvas-panel">
+        <div class="canvas-title">Vue de dessus — le système Soleil · Terre · Lune</div>
+        <div class="canvas-wrap ratio-square">
+          <canvas id="top-view" aria-label="Vue de dessus animée : la Terre orbite autour du Soleil, la Lune autour de la Terre ; la ligne des nœuds est tracée en rose."></canvas>
+          <div id="banner" class="banner"></div>
+        </div>
+        <ul class="legend">
+          <li><span class="dot dot-sun"></span>Soleil</li>
+          <li><span class="dot dot-earth"></span>Terre</li>
+          <li><span class="dot dot-moon"></span>Lune</li>
+          <li><span class="dot dot-node"></span>Ligne des nœuds</li>
+          <li><span class="dot dot-north"></span>Lune au-dessus du plan</li>
+          <li><span class="dot dot-south"></span>Lune au-dessous</li>
+          <li><span class="dot dot-city"></span>Point blanc : une ville — regardez la Terre tourner (jour/nuit)</li>
+          <li><span class="dot dot-face"></span>Point rouge : la face de la Lune tournée vers nous</li>
+          <li class="note">Tailles et distances non à l’échelle</li>
+        </ul>
+      </div>
+
+      <div class="side-col">
+        <div class="panel canvas-panel">
+          <div class="canvas-title">Vue par la tranche — l’inclinaison des orbites <span class="hint">(repère tournant : le Soleil reste à gauche)</span></div>
+          <div class="canvas-wrap ratio-wide">
+            <canvas id="side-view" aria-label="Vue par la tranche : l’orbite de la Lune est inclinée d’environ 5 degrés par rapport au plan de l’écliptique ; la Lune passe le plus souvent au-dessus ou au-dessous de l’ombre de la Terre."></canvas>
+          </div>
+          <label class="toggle"><input type="checkbox" id="exag-toggle" checked> Inclinaison exagérée ×4 <span class="hint">(décochez pour l’échelle réelle : 5,1°)</span></label>
+        </div>
+
+        <div class="panel status-panel">
+          <div class="date-row">
+            <span id="sim-date">—</span>
+            <button id="btn-today" class="mini" title="Revenir à la date du jour">Aujourd’hui</button>
+          </div>
+
+          <div class="phase-row">
+            <canvas id="phase-view" width="76" height="76" aria-label="Phase actuelle de la Lune, telle qu’on la voit depuis la Terre"></canvas>
+            <div>
+              <div id="phase-name" class="phase-name">—</div>
+              <div id="phase-illum" class="muted">—</div>
+            </div>
+          </div>
+
+          <div>
+            <div class="readout-label">Hauteur de la Lune par rapport au plan (latitude β) : <strong id="beta-val">—</strong></div>
+            <div class="gauge">
+              <div class="gauge-limit" style="--limit: 29.2%"></div>
+              <div id="beta-bar" class="gauge-bar"></div>
+            </div>
+            <div class="gauge-caption"><span>0°</span><span>seuil d’éclipse ≈ 1,5°</span><span>5,1° max</span></div>
+          </div>
+
+          <dl class="stats">
+            <div><dt>Distance au nœud le plus proche</dt><dd id="node-dist">—</dd></div>
+            <div><dt>Saison d’éclipses ?</dt><dd id="season">—</dd></div>
+            <div><dt>Prochaine éclipse</dt><dd id="next-eclipse">—</dd></div>
+          </dl>
+
+          <div class="conditions">
+            <div class="cond" id="cond-syzygy"><span class="cond-mark">✗</span><span>Alignement Soleil–Terre–Lune <span class="hint">(nouvelle ou pleine lune)</span></span></div>
+            <div class="cond" id="cond-node"><span class="cond-mark">✗</span><span>Lune près du plan de l’écliptique <span class="hint">(près d’un nœud)</span></span></div>
+            <div class="verdict" id="verdict">—</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel controls" role="group" aria-label="Contrôles de la simulation">
+      <div class="controls-row">
+        <button id="btn-play" class="primary">⏸ Pause</button>
+        <label class="speed">Vitesse
+          <input type="range" id="speed" min="0" max="6" step="1" value="3" aria-label="Vitesse de la simulation">
+          <span id="speed-label">3 j/s</span>
+        </label>
+        <label class="scrub">Avancer / reculer le temps à la main <span class="hint">(le curseur revient au centre)</span>
+          <input type="range" id="scrub" min="-30" max="30" step="0.25" value="0" aria-label="Faire avancer ou reculer le temps à la main">
+        </label>
+      </div>
+      <div class="controls-row">
+        <span class="jump-title">Aller directement à :</span>
+        <button id="btn-new-moon">Nouvelle lune</button>
+        <button id="btn-full-moon">Pleine lune</button>
+        <button id="btn-season">Saison d’éclipses</button>
+        <button id="btn-solar" class="accent">☀️ Éclipse de Soleil</button>
+        <button id="btn-lunar" class="accent">🌙 Éclipse de Lune</button>
+        <label class="toggle" style="margin-top:0"><input type="checkbox" id="autopause" checked> Pause automatique à chaque éclipse</label>
+      </div>
+    </div>
+
+    <div class="panel log-panel">
+      <h2>Journal des éclipses <span class="hint">(rencontrées par la simulation)</span></h2>
+      <ol id="log" class="log"><li class="muted" id="log-empty">Laissez le temps défiler, ou cliquez sur « ☀️ Éclipse de Soleil » / « 🌙 Éclipse de Lune ».</li></ol>
+    </div>
+  </section>
+
+  <section class="explain" aria-labelledby="explain-title">
+    <h2 id="explain-title">Comprendre ce que vous voyez</h2>
+
+    <article>
+      <h3>Trois mouvements en même temps</h3>
+      <p>La <strong>Terre tourne sur elle-même</strong> en 24 heures : c’est le jour et la nuit.
+        Dans la vue de dessus, la moitié de la Terre tournée vers le Soleil est éclairée — il y fait jour —
+        et suivez le petit <strong>point blanc</strong>, une ville, qui passe du jour à la nuit puis revient.
+        Astuce : mettez la vitesse au minimum pour bien voir la Terre tourner.</p>
+      <p>La <strong>Lune tourne autour de la Terre</strong> en 27,3 jours. Mais d’une pleine lune à la
+        suivante, il s’écoule 29,5 jours : pendant que la Lune faisait son tour, la Terre a avancé autour
+        du Soleil, et la Lune doit « rattraper » l’alignement.</p>
+      <p>La <strong>Terre tourne autour du Soleil</strong> en 365,25 jours : c’est l’année.
+        (Le quart de jour en trop, on le rattrape tous les 4 ans avec le 29 février.)</p>
+      <p>Et la Lune, tourne-t-elle sur elle-même ? <strong>Oui !</strong> Exactement en un tour d’orbite —
+        résultat : elle nous montre <strong>toujours la même face</strong>. Suivez le <strong>point rouge</strong> :
+        il regarde toujours la Terre. C’est pour cela qu’il existe une « face cachée » de la Lune.</p>
+      <p class="muted">Bonus : l’axe de rotation de la Terre est incliné de 23,4° — c’est l’origine des
+        saisons. Une autre histoire, pour une autre page !</p>
+    </article>
+
+    <article>
+      <h3>Pourquoi la Lune change-t-elle de forme ?</h3>
+      <p>Le Soleil éclaire toujours <strong>une moitié</strong> de la Lune — regardez-la dans la vue de
+        dessus. Mais depuis la Terre, on ne voit pas toujours cette moitié éclairée en entier : selon la
+        position de la Lune sur son orbite, on en aperçoit un croissant, un quartier, presque tout
+        (pleine lune) ou rien du tout (nouvelle lune). La vignette « phase » du panneau de droite montre
+        la Lune telle qu’on la voit dans le ciel à cet instant.</p>
+    </article>
+
+    <article>
+      <h3>Pourquoi n’y a-t-il pas une éclipse à chaque tour ?</h3>
+      <p>À chaque nouvelle lune, la Lune passe « entre » le Soleil et la Terre. Alors pourquoi le jour
+        ne s’éteint-il pas tous les mois ? Parce que l’orbite de la Lune est <strong>penchée d’environ 5°</strong>
+        par rapport au plan de l’orbite terrestre (ce plan s’appelle l’<strong>écliptique</strong>).
+        Cinq degrés, ça paraît minuscule, mais cela représente jusqu’à <strong>35 000 km</strong> au-dessus
+        ou au-dessous du plan — bien plus qu’il n’en faut pour que les ombres se ratent.</p>
+      <p>Regardez la vue par la tranche : presque à chaque alignement, la Lune passe <strong>trop haut ou
+        trop bas</strong>. Une éclipse exige donc <strong>deux coïncidences en même temps</strong> :
+        un alignement Soleil–Terre–Lune (nouvelle ou pleine lune) <em>et</em> une Lune tout près du plan,
+        c’est-à-dire près d’un <strong>nœud</strong> de son orbite. C’est exactement ce que surveille le
+        panneau « conditions » du simulateur.</p>
+    </article>
+
+    <article>
+      <h3>La ligne des nœuds et les saisons d’éclipses</h3>
+      <p>L’orbite de la Lune croise le plan de l’écliptique en deux points seulement : les
+        <strong>nœuds</strong>. La droite qui les relie — la <strong>ligne des nœuds</strong>, en rose dans
+        la simulation — garde une direction presque fixe dans l’espace pendant que la Terre fait le tour du Soleil.</p>
+      <p>Environ <strong>deux fois par an</strong>, cette ligne se retrouve pointée vers le Soleil : les
+        nouvelles lunes et pleines lunes tombent alors près d’un nœud, et les éclipses deviennent possibles
+        pendant à peu près 35 jours. C’est une <strong>saison d’éclipses</strong> — quand elle arrive, la
+        ligne rose s’illumine. Comme la ligne des nœuds pivote lentement en sens inverse (un tour complet
+        en 18,6 ans), les saisons se décalent d’environ 19 jours chaque année.</p>
+      <p>Bilan : entre <strong>4 et 7 éclipses par an</strong> (Soleil et Lune confondus), toujours groupées
+        par saisons — jamais une par mois.</p>
+    </article>
+
+    <article>
+      <h3>Éclipse de Soleil ou éclipse de Lune ?</h3>
+      <p><strong>Éclipse de Soleil</strong> : une <em>nouvelle lune</em> près d’un nœud. L’ombre de la Lune
+        balaie la Terre. Comme cette ombre est toute petite, l’éclipse n’est visible que dans un
+        <strong>couloir étroit</strong>, en plein jour — et la totalité ne dure que quelques minutes.</p>
+      <figure>
+        <svg viewBox="0 0 720 220" role="img" aria-label="Schéma d’une éclipse de Soleil : la Lune, entre le Soleil et la Terre, projette son ombre sur la Terre.">
+          <circle cx="78" cy="110" r="66" class="f-glow"/>
+          <circle cx="78" cy="110" r="58" class="f-sun"/>
+          <line x1="78" y1="52" x2="335" y2="122" class="f-ray"/>
+          <line x1="78" y1="168" x2="335" y2="98" class="f-ray"/>
+          <polygon points="335,98 620,20 620,200 335,122" class="f-pen"/>
+          <polygon points="335,98 335,122 578,110" class="f-umbra"/>
+          <circle cx="335" cy="110" r="12" class="f-moon"/>
+          <circle cx="600" cy="110" r="26" class="f-earth"/>
+          <line x1="470" y1="135" x2="470" y2="112" class="f-lead"/>
+          <text x="470" y="152" text-anchor="middle" class="f-label">ombre</text>
+          <text x="508" y="42" class="f-label">pénombre</text>
+          <text x="78" y="200" text-anchor="middle" class="f-label">Soleil</text>
+          <text x="335" y="82" text-anchor="middle" class="f-label">Lune</text>
+          <text x="600" y="156" text-anchor="middle" class="f-label">Terre</text>
+        </svg>
+        <figcaption>Dans l’ombre : éclipse totale. Dans la pénombre : éclipse partielle.</figcaption>
+      </figure>
+      <p><strong>Éclipse de Lune</strong> : une <em>pleine lune</em> près d’un nœud. Cette fois c’est la Lune
+        qui traverse l’ombre de la Terre. Elle est visible par <strong>tous ceux qui voient la Lune</strong>
+        à ce moment-là — voilà pourquoi on en observe plus souvent au même endroit. Pendant la totalité, la
+        Lune devient <strong>rouge cuivré</strong> : un peu de lumière du Soleil, filtrée et courbée par
+        l’atmosphère terrestre, continue de l’éclairer — comme si tous les couchers de soleil de la Terre
+        se projetaient sur elle.</p>
+      <figure>
+        <svg viewBox="0 0 720 220" role="img" aria-label="Schéma d’une éclipse de Lune : la Lune traverse l’ombre projetée par la Terre.">
+          <circle cx="78" cy="110" r="66" class="f-glow"/>
+          <circle cx="78" cy="110" r="58" class="f-sun"/>
+          <line x1="78" y1="52" x2="430" y2="134" class="f-ray"/>
+          <line x1="78" y1="168" x2="430" y2="86" class="f-ray"/>
+          <polygon points="430,86 700,23 700,197 430,134" class="f-pen"/>
+          <polygon points="430,86 430,134 740,110" class="f-umbra"/>
+          <circle cx="430" cy="110" r="24" class="f-earth"/>
+          <circle cx="600" cy="110" r="10" class="f-moon-red"/>
+          <line x1="530" y1="140" x2="530" y2="122" class="f-lead"/>
+          <text x="530" y="157" text-anchor="middle" class="f-label">ombre de la Terre</text>
+          <text x="78" y="200" text-anchor="middle" class="f-label">Soleil</text>
+          <text x="430" y="70" text-anchor="middle" class="f-label">Terre</text>
+          <text x="600" y="88" text-anchor="middle" class="f-label">Lune « rousse »</text>
+        </svg>
+        <figcaption>La Lune ne disparaît pas : elle rougit dans l’ombre de la Terre.</figcaption>
+      </figure>
+    </article>
+
+    <article>
+      <h3>Totale, annulaire ou partielle ?</h3>
+      <p>L’orbite de la Lune n’est pas un cercle parfait : la distance Terre–Lune varie entre
+        ~363 000 et ~406 000 km, et sa taille apparente dans le ciel varie d’autant. Coïncidence
+        extraordinaire : la Lune et le Soleil ont presque exactement la <strong>même taille apparente</strong>
+        (environ un demi-degré).</p>
+      <p>Lune un peu proche → elle couvre tout le disque du Soleil : éclipse <strong>totale</strong>.
+        Lune un peu lointaine → il reste un anneau de Soleil autour d’elle : éclipse <strong>annulaire</strong>.
+        Alignement imparfait → éclipse <strong>partielle</strong>. Le simulateur fait ce calcul avec la
+        distance de la Lune au moment exact de chaque éclipse.</p>
+    </article>
+
+    <article>
+      <h3>Ce que la simulation simplifie</h3>
+      <p>Les <strong>tailles et distances ne sont pas à l’échelle</strong> — à l’échelle réelle, la Lune
+        ferait moins d’un pixel ! L’inclinaison de 5° est exagérée ×4 dans la vue par la tranche
+        (décochez la case pour la vraie valeur). En revanche, les <strong>durées relatives sont
+        respectées</strong> : jours, mois lunaires, années et saisons d’éclipses défilent aux bonnes
+        vitesses les unes par rapport aux autres.</p>
+      <p>Les mouvements sont des moyennes régulières (éléments moyens J2000) : les vraies orbites subissent
+        de petites perturbations, si bien que les dates d’éclipses simulées peuvent différer
+        <strong>d’un ou deux jours</strong> des dates réelles. Pour préparer l’observation d’une vraie
+        éclipse, consultez les éphémérides de la NASA ou de l’IMCCE.</p>
+      <p class="muted">Pour aller plus loin : les éclipses se répètent presque à l’identique tous les
+        18 ans et 11 jours — c’est le <em>saros</em>, déjà repéré par les astronomes babyloniens.</p>
+    </article>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <p>Simulation pédagogique à but éducatif — modèle simplifié (éléments moyens J2000, orbites circulaires
+    uniformes, seuils d’éclipse moyens). Ne pas utiliser pour prédire une éclipse réelle.</p>
+</footer>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
