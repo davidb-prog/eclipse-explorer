@@ -88,7 +88,9 @@ export class View3D {
     drawStars(this, ctx, w, h, 110);
     if (this.auto) this.yaw += 0.0008;
 
-    const cx = w / 2, cyc = h * 0.52;
+    const cx = w / 2;
+    // en plein écran, la barre de contrôles occupe le bas : on remonte la scène
+    const cyc = h * (this.canvas.parentElement.classList.contains('is-fs') ? 0.40 : 0.52);
     const R = Math.min(w * 0.36, h * 0.62) * this.zoom; // rayon de l'orbite terrestre (px « monde »)
     const rOrbM = 0.34 * R;
     const rE = Math.max(9, R * 0.055);
